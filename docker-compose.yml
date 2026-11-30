@@ -1,0 +1,26 @@
+services:
+  smart-vision-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: smart_vision_ai
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./snapshots:/app/snapshots
+      - ./uploads:/app/uploads
+      - ./models:/app/models
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PORT=8000
+      - HOST=0.0.0.0
+    # Uncomment for Linux NVIDIA GPU acceleration:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
