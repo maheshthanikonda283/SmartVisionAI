@@ -84,43 +84,9 @@ def init_db_seeds():
             )
             db.add(cam3)
 
-        cam4 = db.query(Camera).filter(Camera.id == "camera_kphb_03").first()
-        if not cam4:
-            cam4 = Camera(
-                id="camera_kphb_03",
-                name="KPHB Colony Road No. 3 — Live Vehicles",
-                source="demo",
-                source_type="demo",
-                enabled=True,
-                status="online",
-                fps=30.0,
-                resolution="1280x720"
-            )
-            db.add(cam4)
-
-        # Check default zones for camera_kphb_03
-        kphb_zones = db.query(Zone).filter(Zone.camera_id == "camera_kphb_03").all()
-        if not kphb_zones:
-            kz1 = Zone(
-                id="zone_kphb_lane_01",
-                camera_id="camera_kphb_03",
-                name="KPHB Road No. 3 Vehicle Lane",
-                zone_type="counting",
-                polygon_json=json.dumps([[0.05, 0.48], [0.95, 0.48], [0.95, 0.78], [0.05, 0.78]]),
-                color="#10b981",
-                enabled=True
-            )
-            kz2 = Zone(
-                id="zone_kphb_noparking_01",
-                camera_id="camera_kphb_03",
-                name="KPHB Road No. 3 No-Parking Shoulder",
-                zone_type="restricted",
-                polygon_json=json.dumps([[0.05, 0.80], [0.95, 0.80], [0.95, 0.94], [0.05, 0.94]]),
-                color="#ef4444",
-                enabled=True
-            )
-            db.add(kz1)
-            db.add(kz2)
+        # Clean up removed KPHB Colony camera & zones if present
+        db.query(Zone).filter(Zone.camera_id == "camera_kphb_03").delete()
+        db.query(Camera).filter(Camera.id == "camera_kphb_03").delete()
 
         # Check default zones for camera_01
         zones = db.query(Zone).filter(Zone.camera_id == "camera_01").all()

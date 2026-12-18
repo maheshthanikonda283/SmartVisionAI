@@ -44,16 +44,6 @@ const DEFAULT_FALLBACK_CAMERAS: Camera[] = [
     fps: 30,
     resolution: '1280x720',
   },
-  {
-    id: 'camera_kphb_03',
-    name: 'KPHB Colony Road No. 3 — Live Vehicles',
-    source: 'demo',
-    source_type: 'demo',
-    enabled: true,
-    status: 'online',
-    fps: 30,
-    resolution: '1280x720',
-  },
 ];
 
 const DEFAULT_FALLBACK_ZONES: Zone[] = [

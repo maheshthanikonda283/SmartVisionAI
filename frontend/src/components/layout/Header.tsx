@@ -7,15 +7,10 @@ import {
   WifiOff,
   Radio,
   AlertTriangle,
-  Globe,
-  CheckCircle2,
-  X,
-  RefreshCw,
   ShieldCheck,
   MapPin,
 } from 'lucide-react';
 import { ConnectionState, Camera, AlertEvent } from '../../types';
-import { api, getBackendBaseUrl, setBackendBaseUrl } from '../../services/api';
 
 interface HeaderProps {
   activeTab: string;
@@ -45,31 +40,6 @@ export const Header: React.FC<HeaderProps> = ({
   onReconnect,
 }) => {
   const [timeStr, setTimeStr] = useState<string>('');
-  const [isNetworkModalOpen, setIsNetworkModalOpen] = useState<boolean>(false);
-  const [networkUrl, setNetworkUrl] = useState<string>(() => getBackendBaseUrl());
-  const [testResult, setTestResult] = useState<{ ok: boolean; detail: string } | null>(null);
-  const [isTesting, setIsTesting] = useState<boolean>(false);
-
-  const handleTestNetwork = async () => {
-    setIsTesting(true);
-    setTestResult(null);
-    const res = await api.testBackendConnection(networkUrl);
-    setTestResult(res);
-    setIsTesting(false);
-  };
-
-  const handleSaveNetwork = (e: React.FormEvent) => {
-    e.preventDefault();
-    setBackendBaseUrl(networkUrl);
-    setIsNetworkModalOpen(false);
-  };
-
-  const handleUseBrowserMode = () => {
-    setNetworkUrl('');
-    setBackendBaseUrl('');
-    setTestResult(null);
-    setIsNetworkModalOpen(false);
-  };
 
   useEffect(() => {
     const update = () => {
@@ -164,24 +134,6 @@ export const Header: React.FC<HeaderProps> = ({
           <span>GOV ACCESS: HYDERABAD</span>
         </div>
 
-        {/* Network Backend Connection Button */}
-        <button
-          onClick={() => {
-            setNetworkUrl(getBackendBaseUrl());
-            setTestResult(null);
-            setIsNetworkModalOpen(true);
-          }}
-          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition-all ${
-            getBackendBaseUrl()
-              ? 'bg-blue-500/15 text-blue-300 border-blue-500/30 hover:bg-blue-500/25'
-              : 'bg-slate-800/70 text-slate-300 border-slate-700 hover:border-slate-600'
-          }`}
-          title="Configure Remote / Local AI Network Backend URL"
-        >
-          <Globe className="w-3.5 h-3.5 text-cyan-400" />
-          <span className="hidden md:inline">{getBackendBaseUrl() ? 'Network Linked' : 'Network'}</span>
-        </button>
-
         {/* WebSocket Connection Badge */}
         <div
           onClick={connectionState === 'disconnected' ? onReconnect : undefined}
@@ -238,81 +190,6 @@ export const Header: React.FC<HeaderProps> = ({
           SV
         </div>
       </div>
-
-      {/* Network Backend Connection Modal */}
-      {isNetworkModalOpen && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#111726] border border-slate-700 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-xs">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h4 className="text-sm font-bold text-white flex items-center gap-2">
-                <Globe className="w-4 h-4 text-cyan-400" /> Network AI Backend Connection
-              </h4>
-              <button
-                onClick={() => setIsNetworkModalOpen(false)}
-                className="p-1 rounded-lg bg-slate-800 text-slate-400 hover:text-white"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <p className="text-slate-400 leading-relaxed">
-              Connect this dashboard to a running Smart Vision AI Python/YOLOv8 server over your local network or HTTPS tunnel (e.g. <code className="text-cyan-300">http://127.0.0.1:8000</code> or <code className="text-cyan-300">https://your-tunnel.ngrok-free.app</code>), or leave empty to run <strong>Browser AI (COCO-SSD)</strong> directly on your device.
-            </p>
-
-            <form onSubmit={handleSaveNetwork} className="space-y-3">
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1.5">Backend Server URL</label>
-                <input
-                  type="url"
-                  placeholder="http://127.0.0.1:8000 or https://xxxx.ngrok-free.app"
-                  value={networkUrl}
-                  onChange={(e) => setNetworkUrl(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 font-mono text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500"
-                />
-              </div>
-
-              {testResult && (
-                <div
-                  className={`p-2.5 rounded-lg border flex items-center gap-2 ${
-                    testResult.ok
-                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                      : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
-                  }`}
-                >
-                  {testResult.ok ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
-                  <span>{testResult.detail}</span>
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={handleUseBrowserMode}
-                  className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold"
-                >
-                  Use Browser AI Only
-                </button>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleTestNetwork}
-                    disabled={isTesting || !networkUrl.trim()}
-                    className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 font-semibold flex items-center gap-1.5 disabled:opacity-40"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isTesting ? 'animate-spin' : ''}`} /> Test
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold"
-                  >
-                    Save & Connect
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </header>
   );
 };
