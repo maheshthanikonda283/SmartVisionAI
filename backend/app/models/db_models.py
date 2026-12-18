@@ -74,6 +74,9 @@ class SystemSetting(Base):
     snapshot_retention_days = Column(Integer, default=7)
     local_processing_only = Column(Boolean, default=True)
     webhook_url = Column(String(500), nullable=True, default="")
+    government_access_enabled = Column(Boolean, default=True)
+    jurisdiction_location = Column(String(200), default="Hyderabad, Telangana, India")
+    authority_agency = Column(String(200), default="Hyderabad City Police / TG-ICCC Command")
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
 
 class AnalyticsSnapshot(Base):

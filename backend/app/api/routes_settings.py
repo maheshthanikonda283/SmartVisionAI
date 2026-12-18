@@ -39,6 +39,9 @@ def update_settings(new_settings: SettingsSchema, db: Session = Depends(get_db))
     setting.local_processing_only = new_settings.local_processing_only
     if hasattr(new_settings, 'webhook_url'):
         setting.webhook_url = new_settings.webhook_url
+    setting.government_access_enabled = new_settings.government_access_enabled
+    setting.jurisdiction_location = new_settings.jurisdiction_location
+    setting.authority_agency = new_settings.authority_agency
     setting.updated_at = datetime.datetime.utcnow()
 
     db.commit()

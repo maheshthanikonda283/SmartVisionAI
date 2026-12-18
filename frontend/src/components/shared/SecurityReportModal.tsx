@@ -60,7 +60,8 @@ export const SecurityReportModal: React.FC<SecurityReportModalProps> = ({
             <div className="text-right text-xs font-mono text-slate-400 space-y-0.5">
               <div>Report Date: {now.toLocaleDateString()}</div>
               <div>Generated At: {now.toLocaleTimeString()} UTC</div>
-              <div className="text-emerald-400 font-bold">STATUS: OFFICIAL AUDIT</div>
+              <div className="text-blue-400">JURISDICTION: HYDERABAD, TELANGANA</div>
+              <div className="text-emerald-400 font-bold">GOV ACCESS: AUTHORIZED (TG-ICCC)</div>
             </div>
           </div>
 

@@ -27,11 +27,17 @@ def init_db_seeds():
     # Check SQLite migrations for added columns
     from sqlalchemy import text
     with engine.connect() as conn:
-        try:
-            conn.execute(text("ALTER TABLE settings ADD COLUMN webhook_url VARCHAR(500) DEFAULT ''"))
-            conn.commit()
-        except Exception:
-            pass
+        for stmt in [
+            "ALTER TABLE settings ADD COLUMN webhook_url VARCHAR(500) DEFAULT ''",
+            "ALTER TABLE settings ADD COLUMN government_access_enabled BOOLEAN DEFAULT 1",
+            "ALTER TABLE settings ADD COLUMN jurisdiction_location VARCHAR(200) DEFAULT 'Hyderabad, Telangana, India'",
+            "ALTER TABLE settings ADD COLUMN authority_agency VARCHAR(200) DEFAULT 'Hyderabad City Police / TG-ICCC Command'",
+        ]:
+            try:
+                conn.execute(text(stmt))
+                conn.commit()
+            except Exception:
+                pass
     db = SessionLocal()
     try:
         # Check camera

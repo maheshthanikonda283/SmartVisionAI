@@ -113,4 +113,7 @@ export interface SystemSettings {
   snapshot_retention_days: number;
   local_processing_only: boolean;
   webhook_url?: string;
+  government_access_enabled?: boolean;
+  jurisdiction_location?: string;
+  authority_agency?: string;
 }

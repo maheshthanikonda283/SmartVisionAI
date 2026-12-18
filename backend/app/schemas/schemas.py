@@ -82,6 +82,9 @@ class SettingsSchema(BaseModel):
     snapshot_retention_days: int = 7
     local_processing_only: bool = True
     webhook_url: Optional[str] = ""
+    government_access_enabled: bool = True
+    jurisdiction_location: str = "Hyderabad, Telangana, India"
+    authority_agency: str = "Hyderabad City Police / TG-ICCC Command"
 
     class Config:
         from_attributes = True

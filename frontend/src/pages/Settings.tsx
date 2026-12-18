@@ -10,6 +10,8 @@ import {
   Trash2,
   Globe,
   Send,
+  ShieldCheck,
+  MapPin,
 } from 'lucide-react';
 import { SystemSettings } from '../types';
 import { api } from '../services/api';
@@ -28,6 +30,10 @@ export const Settings: React.FC = () => {
     alert_notifications: true,
     snapshot_retention_days: 7,
     local_processing_only: true,
+    webhook_url: '',
+    government_access_enabled: true,
+    jurisdiction_location: 'Hyderabad, Telangana, India',
+    authority_agency: 'Hyderabad City Police / TG-ICCC Command',
   });
 
   const [isSaved, setIsSaved] = useState<boolean>(false);
@@ -325,6 +331,66 @@ export const Settings: React.FC = () => {
                 setSettings({ ...settings, local_processing_only: e.target.checked })
               }
               className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
+            />
+          </div>
+        </div>
+
+        {/* Government Access & Jurisdiction Authorization */}
+        <div className="bg-[#111726] border border-emerald-500/30 rounded-2xl p-6 space-y-4 lg:col-span-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+            <div className="flex items-center gap-2 text-sm font-bold text-white">
+              <ShieldCheck className="w-4 h-4 text-emerald-400" /> Government Access &amp; Jurisdiction Authorization
+            </div>
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border ${
+                settings.government_access_enabled
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                  : 'bg-slate-800 text-slate-400 border-slate-700'
+              }`}
+            >
+              <MapPin className="w-3.5 h-3.5" />
+              {settings.government_access_enabled ? 'GOV ACCESS GRANTED' : 'GOV ACCESS RESTRICTED'} — {settings.jurisdiction_location || 'Hyderabad, Telangana, India'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="block text-slate-400 font-semibold">Authorized Jurisdiction Location</label>
+              <input
+                type="text"
+                value={settings.jurisdiction_location || ''}
+                onChange={(e) => setSettings({ ...settings, jurisdiction_location: e.target.value })}
+                placeholder="Hyderabad, Telangana, India"
+                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-xs"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-slate-400 font-semibold">Authorized Government Command Agency</label>
+              <input
+                type="text"
+                value={settings.authority_agency || ''}
+                onChange={(e) => setSettings({ ...settings, authority_agency: e.target.value })}
+                placeholder="Hyderabad City Police / TG-ICCC Command"
+                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-1">
+            <div>
+              <span className="text-slate-300 font-semibold block">Enable Authorized Government Command Access</span>
+              <span className="text-[11px] text-slate-500">
+                Permits designated municipal &amp; law-enforcement authorities in {settings.jurisdiction_location || 'Hyderabad'} to access live telemetry, forensic snapshots, and audit logs.
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              checked={settings.government_access_enabled ?? true}
+              onChange={(e) =>
+                setSettings({ ...settings, government_access_enabled: e.target.checked })
+              }
+              className="w-4 h-4 accent-emerald-500 rounded cursor-pointer"
             />
           </div>
         </div>
