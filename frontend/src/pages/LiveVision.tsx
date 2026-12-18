@@ -688,10 +688,10 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
         const color = isFocused
           ? '#eab308'
           : isPerson
-          ? '#3b82f6'
-          : track.class_name === 'car'
-          ? '#10b981'
-          : '#f59e0b';
+            ? '#3b82f6'
+            : track.class_name === 'car'
+              ? '#10b981'
+              : '#f59e0b';
 
         ctx.strokeStyle = color;
         ctx.lineWidth = isFocused ? 3 : 2;
@@ -801,9 +801,8 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2">
               <span
-                className={`w-2.5 h-2.5 rounded-full ${
-                  isPlaying && !isPaused ? 'bg-emerald-400 animate-pulse' : 'bg-rose-500'
-                }`}
+                className={`w-2.5 h-2.5 rounded-full ${isPlaying && !isPaused ? 'bg-emerald-400 animate-pulse' : 'bg-rose-500'
+                  }`}
               />
               <span className="font-bold text-white tracking-wide">{currentCam?.name}</span>
             </div>
@@ -824,11 +823,10 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
               <button
                 key={c.id}
                 onClick={() => onSelectCamera(c.id)}
-                className={`px-2 py-0.5 rounded font-medium transition-all ${
-                  selectedCamera === c.id
+                className={`px-2 py-0.5 rounded font-medium transition-all ${selectedCamera === c.id
                     ? 'bg-blue-600 text-white font-bold'
                     : 'bg-slate-800 text-slate-400 hover:text-slate-200'
-                }`}
+                  }`}
               >
                 {c.name.split(' ')[0]} ({c.source_type})
               </button>
@@ -866,17 +864,15 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
                   onSelectCamera(c.id);
                   setIsGridView(false);
                 }}
-                className={`relative rounded-xl overflow-hidden border bg-black cursor-pointer group transition-all ${
-                  selectedCamera === c.id
+                className={`relative rounded-xl overflow-hidden border bg-black cursor-pointer group transition-all ${selectedCamera === c.id
                     ? 'border-blue-500 shadow-md shadow-blue-500/20'
                     : 'border-slate-800 hover:border-slate-600'
-                }`}
+                  }`}
               >
                 <div className="absolute top-2 left-2 z-10 flex items-center gap-1.5 bg-slate-900/80 px-2 py-0.5 rounded text-[10px] font-mono text-white">
                   <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      c.status === 'online' ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'
-                    }`}
+                    className={`w-1.5 h-1.5 rounded-full ${c.status === 'online' ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'
+                      }`}
                   />
                   {c.name}
                 </div>
@@ -900,9 +896,8 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
           <div
             onClick={handleCanvasClick}
             onMouseMove={handleCanvasMouseMove}
-            className={`relative aspect-video bg-black flex items-center justify-center overflow-hidden ${
-              isDrawingZone ? 'cursor-crosshair' : 'cursor-default'
-            }`}
+            className={`relative aspect-video bg-black flex items-center justify-center overflow-hidden ${isDrawingZone ? 'cursor-crosshair' : 'cursor-default'
+              }`}
           >
             {isPlaying ? (
               useBrowserAI ? (
@@ -929,8 +924,8 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
                   {browserError
                     ? browserError
                     : useBrowserAI
-                    ? "Browser AI Ready. Click 'Start' for live webcam detection or 'Upload Video' to detect objects in an MP4/WebM file."
-                    : "Video Feed Offline. Click 'Start' to activate sensor."}
+                      ? "Browser AI Ready. Click 'Start' for live webcam detection or 'Upload Video' to detect objects in an MP4/WebM file."
+                      : "Video Feed Offline. Click 'Start' to activate sensor."}
                 </p>
               </div>
             )}
@@ -1045,38 +1040,34 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
           <div className="flex items-center gap-2 bg-slate-800/60 p-1 rounded-xl border border-slate-700/60">
             <button
               onClick={() => setShowBoxes(!showBoxes)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
-                showBoxes ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
-              }`}
+              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${showBoxes ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
+                }`}
             >
               Boxes
             </button>
 
             <button
               onClick={() => setShowTrails(!showTrails)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
-                showTrails ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
-              }`}
+              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${showTrails ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
+                }`}
             >
               Trails
             </button>
 
             <button
               onClick={() => setShowZones(!showZones)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
-                showZones ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
-              }`}
+              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${showZones ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
+                }`}
             >
               Zones
             </button>
 
             <button
               onClick={() => setShowHeatmap(!showHeatmap)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${
-                showHeatmap
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${showHeatmap
                   ? 'bg-rose-500 text-white shadow-md'
                   : 'text-slate-400 hover:text-slate-200'
-              }`}
+                }`}
               title="Toggle Spatio-Temporal Motion Density Heatmap"
             >
               <Flame className="w-3.5 h-3.5 text-rose-400" /> Heatmap
@@ -1088,11 +1079,10 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
                 setDrawnPoints([]);
                 setCursorPos(null);
               }}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${
-                isDrawingZone
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${isDrawingZone
                   ? 'bg-amber-500 text-slate-950 shadow-md'
                   : 'text-amber-400 hover:bg-amber-500/10'
-              }`}
+                }`}
               title="Draw customized polygonal perimeter zone by clicking on the stream"
             >
               <PenTool className="w-3.5 h-3.5" /> Draw Zone
@@ -1128,11 +1118,10 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
 
             <button
               onClick={() => setIsGridView(!isGridView)}
-              className={`p-2 rounded-lg text-xs font-semibold transition-all ${
-                isGridView
+              className={`p-2 rounded-lg text-xs font-semibold transition-all ${isGridView
                   ? 'bg-blue-600 text-white shadow-md'
                   : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
-              }`}
+                }`}
               title={isGridView ? 'Switch to Single Camera' : 'Switch to 2x2 Multi-Camera Matrix (Hotkey: G)'}
             >
               <LayoutGrid className="w-4 h-4" />
@@ -1237,20 +1226,18 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
                       return (
                         <tr
                           key={t.track_id}
-                          className={`hover:bg-slate-800/40 transition-colors ${
-                            isFocused ? 'bg-amber-500/10' : ''
-                          }`}
+                          className={`hover:bg-slate-800/40 transition-colors ${isFocused ? 'bg-amber-500/10' : ''
+                            }`}
                         >
                           <td className="py-2.5 px-2 font-bold text-white">#{t.track_id}</td>
                           <td className="py-2.5 px-2">
                             <span
-                              className={`px-2 py-0.5 rounded text-[11px] font-sans font-semibold uppercase ${
-                                t.class_name === 'person'
+                              className={`px-2 py-0.5 rounded text-[11px] font-sans font-semibold uppercase ${t.class_name === 'person'
                                   ? 'bg-blue-500/15 text-blue-400 border border-blue-500/30'
                                   : t.class_name === 'car'
-                                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                                  : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-                              }`}
+                                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                    : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                                }`}
                             >
                               {t.class_name}
                             </span>
@@ -1260,11 +1247,10 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
                           </td>
                           <td className="py-2.5 px-2">
                             <span
-                              className={`text-[11px] font-sans ${
-                                t.zone.includes('Vault') || t.zone.includes('Restricted')
+                              className={`text-[11px] font-sans ${t.zone.includes('Vault') || t.zone.includes('Restricted')
                                   ? 'text-rose-400 font-bold'
                                   : 'text-slate-300'
-                              }`}
+                                }`}
                             >
                               {t.zone}
                             </span>
@@ -1278,11 +1264,10 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
                               onClick={() =>
                                 setFocusedTrackId(isFocused ? null : t.track_id)
                               }
-                              className={`p-1.5 rounded-lg border text-xs transition-colors ${
-                                isFocused
+                              className={`p-1.5 rounded-lg border text-xs transition-colors ${isFocused
                                   ? 'bg-amber-500 text-slate-900 border-amber-400'
                                   : 'bg-slate-800 text-slate-400 hover:text-white border-slate-700'
-                              }`}
+                                }`}
                               title="Focus track on live video overlay"
                             >
                               <Crosshair className="w-3.5 h-3.5" />
@@ -1327,11 +1312,10 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span
-                          className={`w-2 h-2 rounded-full shrink-0 ${
-                            al.severity === 'critical'
+                          className={`w-2 h-2 rounded-full shrink-0 ${al.severity === 'critical'
                               ? 'bg-rose-500 animate-ping'
                               : 'bg-amber-400'
-                          }`}
+                            }`}
                         />
                         <span className="font-bold text-white uppercase text-[11px] tracking-wide">
                           {al.event_type.replace(/_/g, ' ')}
@@ -1428,9 +1412,8 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
                       type="button"
                       key={c}
                       onClick={() => setNewZoneColor(c)}
-                      className={`w-7 h-7 rounded-full border-2 transition-transform ${
-                        newZoneColor === c ? 'scale-110 border-white' : 'border-transparent opacity-80'
-                      }`}
+                      className={`w-7 h-7 rounded-full border-2 transition-transform ${newZoneColor === c ? 'scale-110 border-white' : 'border-transparent opacity-80'
+                        }`}
                       style={{ backgroundColor: c }}
                     />
                   ))}
