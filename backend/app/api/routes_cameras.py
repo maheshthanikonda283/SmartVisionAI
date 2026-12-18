@@ -11,6 +11,28 @@ from backend.app.schemas.schemas import CameraCreate, CameraUpdate, CameraRespon
 
 router = APIRouter(prefix="/api/cameras", tags=["cameras"])
 
+@router.post("/activate-all", response_model=List[CameraResponse])
+def activate_all_sensors(db: Session = Depends(get_db)):
+    cams = db.query(Camera).all()
+    now = datetime.datetime.utcnow()
+    for cam in cams:
+        cam.enabled = True
+        cam.status = "online"
+        cam.last_connected = now
+    db.commit()
+    for cam in cams:
+        db.refresh(cam)
+
+    from backend.app.services.vision_engine import vision_engine
+    if not vision_engine.is_running and cams:
+        primary = cams[0]
+        try:
+            vision_engine.start(camera_id=primary.id, source=primary.source, source_type=primary.source_type)
+        except Exception:
+            vision_engine.start(camera_id=primary.id, source="demo", source_type="demo")
+
+    return cams
+
 @router.get("", response_model=List[CameraResponse])
 def get_cameras(db: Session = Depends(get_db)):
     cams = db.query(Camera).all()

@@ -20,6 +20,7 @@ interface CameraManagementProps {
   activeCameraId: string;
   onRefreshCameras: () => void;
   onSelectCamera: (id: string) => void;
+  onActivateAll?: () => Promise<void>;
 }
 
 export const CameraManagement: React.FC<CameraManagementProps> = ({
@@ -27,8 +28,10 @@ export const CameraManagement: React.FC<CameraManagementProps> = ({
   activeCameraId,
   onRefreshCameras,
   onSelectCamera,
+  onActivateAll,
 }) => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isActivatingAll, setIsActivatingAll] = useState(false);
   const [testResult, setTestResult] = useState<{ [id: string]: { accessible: boolean; message: string } }>({});
   const [testingId, setTestingId] = useState<string | null>(null);
 
@@ -103,6 +106,20 @@ export const CameraManagement: React.FC<CameraManagementProps> = ({
         </div>
 
         <div className="flex items-center gap-3">
+          {onActivateAll && (
+            <button
+              onClick={async () => {
+                setIsActivatingAll(true);
+                await onActivateAll();
+                setIsActivatingAll(false);
+              }}
+              disabled={isActivatingAll}
+              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-2 transition-all shadow-lg shadow-emerald-600/25 disabled:opacity-50"
+            >
+              <Radio className={`w-4 h-4 ${isActivatingAll ? 'animate-spin' : 'animate-pulse'}`} />
+              {isActivatingAll ? 'Activating...' : 'Activate All Sensors'}
+            </button>
+          )}
           <button
             onClick={onRefreshCameras}
             className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"

@@ -108,6 +108,11 @@ export const api = {
     return safeJson<{ accessible: boolean; message: string }>(res, 'Failed to test camera');
   },
 
+  async activateAllSensors(): Promise<Camera[]> {
+    const res = await apiFetch('/cameras/activate-all', { method: 'POST' });
+    return safeJson<Camera[]>(res, 'Failed to activate all sensors');
+  },
+
   // Zones
   async getZones(cameraId: string): Promise<Zone[]> {
     const res = await apiFetch(`/cameras/${cameraId}/zones`);
