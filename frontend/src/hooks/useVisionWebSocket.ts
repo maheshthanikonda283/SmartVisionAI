@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { ConnectionState, Detection, TrackedObject, Zone, AlertEvent, AnalyticsSummary, SystemStatus } from '../types';
+import { getBackendBaseUrl } from '../services/api';
 
 export interface VisionLiveState {
   connectionState: ConnectionState;
@@ -85,10 +86,10 @@ export function useVisionWebSocket() {
       isStale: prev.connectionState !== 'connected',
     }));
 
-    const apiEnv = (import.meta as any).env?.VITE_API_URL as string | undefined;
+    const backendBase = getBackendBaseUrl();
     let wsUrl: string;
-    if (apiEnv) {
-      const parsed = new URL(apiEnv);
+    if (backendBase) {
+      const parsed = new URL(backendBase);
       const wsProto = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
       wsUrl = `${wsProto}//${parsed.host}/ws/live`;
     } else {
@@ -191,7 +192,17 @@ export function useVisionWebSocket() {
 
   useEffect(() => {
     connect();
+    const handleBackendChange = () => {
+      reconnectAttempts.current = 0;
+      if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
+      if (wsRef.current) {
+        wsRef.current.close();
+      }
+      setTimeout(() => connect(), 150);
+    };
+    window.addEventListener('sv-backend-changed', handleBackendChange);
     return () => {
+      window.removeEventListener('sv-backend-changed', handleBackendChange);
       if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
       if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
       if (wsRef.current) {

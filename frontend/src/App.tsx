@@ -10,8 +10,33 @@ import { AiInsights } from './pages/AiInsights';
 import { Settings } from './pages/Settings';
 import { NotificationToast } from './components/shared/NotificationToast';
 import { useVisionWebSocket } from './hooks/useVisionWebSocket';
-import { Camera, DashboardMetrics } from './types';
+import { Camera, DashboardMetrics, TrackedObject, AlertEvent, Zone } from './types';
 import { api } from './services/api';
+
+const DEFAULT_FALLBACK_CAMERAS: Camera[] = [
+  {
+    id: 'camera_01',
+    name: 'Browser Webcam (Edge AI)',
+    source: '0',
+    source_type: 'webcam',
+    enabled: true,
+    status: 'idle',
+    fps: 30,
+    resolution: '1280x720',
+  },
+];
+
+const DEFAULT_FALLBACK_ZONES: Zone[] = [
+  {
+    id: 'zone_restricted_01',
+    camera_id: 'camera_01',
+    name: 'Security Vault Perimeter',
+    zone_type: 'restricted',
+    polygon: [[0.6, 0.45], [0.95, 0.45], [0.95, 0.88], [0.6, 0.88]],
+    color: '#ef4444',
+    enabled: true,
+  },
+];
 
 export function App() {
   const [activeTab, setActiveTab] = useState<string>('overview');
@@ -49,16 +74,24 @@ export function App() {
     reconnect,
   } = useVisionWebSocket();
 
+  const [browserTracks, setBrowserTracks] = useState<TrackedObject[]>([]);
+  const [browserFps, setBrowserFps] = useState<number>(0);
+  const [browserLatency, setBrowserLatency] = useState<number>(0);
+  const [browserResolution, setBrowserResolution] = useState<string>('1280x720');
+  const [browserDetectionsCount, setBrowserDetectionsCount] = useState<number>(0);
+  const [browserAlerts, setBrowserAlerts] = useState<AlertEvent[]>([]);
+  const [browserActive, setBrowserActive] = useState<boolean>(false);
+
   // Load cameras list
   const loadCameras = useCallback(async () => {
     try {
       const data = await api.getCameras();
-      setCameras(data);
+      setCameras(data.length > 0 ? data : DEFAULT_FALLBACK_CAMERAS);
       if (data.length > 0 && !selectedCameraId) {
         setSelectedCameraId(data[0].id);
       }
-    } catch (err) {
-      console.error('Failed to load cameras:', err);
+    } catch {
+      setCameras((prev) => (prev.length > 0 ? prev : DEFAULT_FALLBACK_CAMERAS));
     }
   }, [selectedCameraId]);
 
@@ -83,7 +116,15 @@ export function App() {
     loadCameras();
     loadMetrics();
     const interval = setInterval(loadMetrics, 4000);
-    return () => clearInterval(interval);
+    const onBackendChanged = () => {
+      loadCameras();
+      loadMetrics();
+    };
+    window.addEventListener('sv-backend-changed', onBackendChanged);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('sv-backend-changed', onBackendChanged);
+    };
   }, [loadCameras, loadMetrics]);
 
   // Toggle between live and demo mode
@@ -108,6 +149,17 @@ export function App() {
     }
   };
 
+  const effectiveTracks = connectionState === 'connected' ? activeTracks : browserTracks;
+  const effectiveFps = connectionState === 'connected' ? fps : browserFps;
+  const effectiveLatency = connectionState === 'connected' ? latencyMs : browserLatency;
+  const effectiveResolution = connectionState === 'connected' ? resolution : browserResolution;
+  const effectiveZones = zones.length > 0 ? zones : DEFAULT_FALLBACK_ZONES;
+  const effectiveAlerts = connectionState === 'connected' ? alerts : browserAlerts;
+  const effectiveTotalDetections =
+    connectionState === 'connected'
+      ? totalSessionDetections || metrics.total_detections
+      : browserDetectionsCount || metrics.total_detections;
+
   return (
     <div className="min-h-screen bg-[#0b0f19] text-slate-100 flex">
       {/* Fixed Collapsible Navigation Sidebar */}
@@ -117,13 +169,13 @@ export function App() {
         isCollapsed={isCollapsed}
         setIsCollapsed={setIsCollapsed}
         systemStatus={systemStatus}
-        isLive={connectionState === 'connected'}
+        isLive={connectionState === 'connected' || browserActive}
         isDemo={isDemo}
       />
 
       {/* Floating Real-Time Incident Toast Stack */}
       <NotificationToast
-        alerts={alerts}
+        alerts={effectiveAlerts}
         onViewEvent={() => setActiveTab('events')}
       />
 
@@ -137,7 +189,7 @@ export function App() {
         <Header
           activeTab={activeTab}
           connectionState={connectionState}
-          isStale={isStale}
+          isStale={isStale && !browserActive}
           isDemo={isDemo}
           onToggleDemo={handleToggleDemo}
           cameras={cameras}
@@ -145,7 +197,7 @@ export function App() {
           onSelectCamera={(id) => {
             setSelectedCameraId(id);
           }}
-          alerts={alerts}
+          alerts={effectiveAlerts}
           onOpenAlerts={() => setActiveTab('events')}
           onReconnect={reconnect}
         />
@@ -156,14 +208,16 @@ export function App() {
             <Overview
               metrics={{
                 ...metrics,
-                total_detections: totalSessionDetections || metrics.total_detections,
-                active_objects: activeTracks.length,
-                processing_fps: fps || metrics.processing_fps,
-                latency_ms: latencyMs || metrics.latency_ms,
+                total_detections: effectiveTotalDetections,
+                active_objects: effectiveTracks.length,
+                total_events: effectiveAlerts.length || metrics.total_events,
+                processing_fps: effectiveFps || metrics.processing_fps,
+                latency_ms: effectiveLatency || metrics.latency_ms,
+                system_status: browserActive || connectionState === 'connected' ? 'running' : metrics.system_status,
                 is_demo: isDemo,
               }}
               analytics={analytics}
-              alerts={alerts}
+              alerts={effectiveAlerts}
               onNavigateToLive={() => setActiveTab('live')}
               onNavigateToEvents={() => setActiveTab('events')}
             />
@@ -174,15 +228,29 @@ export function App() {
               cameras={cameras}
               selectedCamera={selectedCameraId}
               onSelectCamera={setSelectedCameraId}
-              fps={fps}
-              latencyMs={latencyMs}
-              resolution={resolution}
+              connectionState={connectionState}
+              fps={effectiveFps}
+              latencyMs={effectiveLatency}
+              resolution={effectiveResolution}
               isDemo={isDemo}
               detections={detections}
-              activeTracks={activeTracks}
-              zones={zones}
-              alerts={alerts}
+              activeTracks={effectiveTracks}
+              zones={effectiveZones}
+              alerts={effectiveAlerts}
               onAcknowledgeAlert={handleAcknowledgeAlert}
+              onBrowserTelemetry={(data) => {
+                setBrowserActive(data.active);
+                setBrowserTracks(data.tracks);
+                setBrowserFps(data.fps);
+                setBrowserLatency(data.latencyMs);
+                setBrowserResolution(data.resolution);
+                if (data.addedDetections > 0) {
+                  setBrowserDetectionsCount((prev) => prev + data.addedDetections);
+                }
+                if (data.newAlerts.length > 0) {
+                  setBrowserAlerts((prev) => [...data.newAlerts, ...prev].slice(0, 100));
+                }
+              }}
             />
           )}
 

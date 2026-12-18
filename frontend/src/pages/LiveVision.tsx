@@ -24,13 +24,25 @@ import {
   HelpCircle,
   Download,
 } from 'lucide-react';
-import { Camera, TrackedObject, Detection, Zone, AlertEvent } from '../types';
-import { api } from '../services/api';
+import { Camera, TrackedObject, Detection, Zone, AlertEvent, ConnectionState } from '../types';
+import { api, getStreamUrl } from '../services/api';
+import type { BrowserSpatialTracker } from '../utils/browserVision';
+
+interface BrowserTelemetry {
+  active: boolean;
+  tracks: TrackedObject[];
+  fps: number;
+  latencyMs: number;
+  resolution: string;
+  addedDetections: number;
+  newAlerts: AlertEvent[];
+}
 
 interface LiveVisionProps {
   cameras: Camera[];
   selectedCamera: string;
   onSelectCamera: (id: string) => void;
+  connectionState?: ConnectionState;
   fps: number;
   latencyMs: number;
   resolution: string;
@@ -40,12 +52,14 @@ interface LiveVisionProps {
   zones: Zone[];
   alerts: AlertEvent[];
   onAcknowledgeAlert?: (id: string) => void;
+  onBrowserTelemetry?: (data: BrowserTelemetry) => void;
 }
 
 export const LiveVision: React.FC<LiveVisionProps> = ({
   cameras,
   selectedCamera,
   onSelectCamera,
+  connectionState = 'disconnected',
   fps,
   latencyMs,
   resolution,
@@ -54,8 +68,17 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
   zones,
   alerts,
   onAcknowledgeAlert,
+  onBrowserTelemetry,
 }) => {
-  const [isPlaying, setIsPlaying] = useState<boolean>(true);
+  const [useBrowserAI, setUseBrowserAI] = useState<boolean>(connectionState !== 'connected');
+  const [browserModelStatus, setBrowserModelStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [browserError, setBrowserError] = useState<string | null>(null);
+  const [browserVideoUrl, setBrowserVideoUrl] = useState<string | null>(null);
+  const browserVideoRef = useRef<HTMLVideoElement>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const trackerRef = useRef<BrowserSpatialTracker | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const [isPlaying, setIsPlaying] = useState<boolean>(connectionState === 'connected');
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [showBoxes, setShowBoxes] = useState<boolean>(true);
   const [showTrails, setShowTrails] = useState<boolean>(true);
@@ -110,8 +133,11 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
       const ctx = compCanvas.getContext('2d');
       if (!ctx) return;
 
-      // 1. Draw video image if available
-      if (img && img.complete && img.naturalWidth > 0) {
+      // 1. Draw video image or browser video if available
+      const vid = browserVideoRef.current;
+      if (useBrowserAI && vid && vid.readyState >= 2) {
+        ctx.drawImage(vid, 0, 0, compCanvas.width, compCanvas.height);
+      } else if (img && img.complete && img.naturalWidth > 0) {
         ctx.drawImage(img, 0, 0, compCanvas.width, compCanvas.height);
       } else {
         ctx.fillStyle = '#0f172a';
@@ -207,8 +233,160 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isPlaying, isPaused, selectedCamera, currentCam, activeTracks]);
 
+  const stopBrowserStream = () => {
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((t) => t.stop());
+      mediaStreamRef.current = null;
+    }
+    if (browserVideoRef.current) {
+      browserVideoRef.current.srcObject = null;
+    }
+    if (browserVideoUrl) {
+      URL.revokeObjectURL(browserVideoUrl);
+      setBrowserVideoUrl(null);
+    }
+    trackerRef.current?.reset();
+    onBrowserTelemetry?.({
+      active: false,
+      tracks: [],
+      fps: 0,
+      latencyMs: 0,
+      resolution: '1280x720',
+      addedDetections: 0,
+      newAlerts: [],
+    });
+  };
+
+  useEffect(() => {
+    if (connectionState === 'connected' && !mediaStreamRef.current && !browserVideoUrl) {
+      setUseBrowserAI(false);
+      setIsPlaying(true);
+    }
+  }, [connectionState, browserVideoUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach((t) => t.stop());
+      }
+    };
+  }, []);
+
+  // Browser AI Object Detection Loop (TensorFlow.js COCO-SSD)
+  useEffect(() => {
+    if (!useBrowserAI || !isPlaying || isPaused) return;
+    let cancelled = false;
+    let lastTick = performance.now();
+    let frameCount = 0;
+    let currentFps = 0;
+
+    const startLoop = async () => {
+      try {
+        setBrowserModelStatus('loading');
+        const { loadBrowserVisionModel, BrowserSpatialTracker } = await import('../utils/browserVision');
+        if (!trackerRef.current) {
+          trackerRef.current = new BrowserSpatialTracker();
+        }
+        const model = await loadBrowserVisionModel();
+        if (cancelled) return;
+        setBrowserModelStatus('ready');
+
+        const detectFrame = async () => {
+          if (cancelled) return;
+          const vid = browserVideoRef.current;
+          if (vid && vid.readyState >= 2 && vid.videoWidth > 0 && vid.videoHeight > 0) {
+            const t0 = performance.now();
+            const predictions = await model.detect(vid);
+            const t1 = performance.now();
+
+            frameCount += 1;
+            const elapsed = t1 - lastTick;
+            if (elapsed >= 1000) {
+              currentFps = parseFloat(((frameCount * 1000) / elapsed).toFixed(1));
+              frameCount = 0;
+              lastTick = t1;
+            }
+
+            if (canvasRef.current && (canvasRef.current.width !== vid.videoWidth || canvasRef.current.height !== vid.videoHeight)) {
+              canvasRef.current.width = vid.videoWidth;
+              canvasRef.current.height = vid.videoHeight;
+            }
+
+            const { detections: dets, activeTracks: tracks, newAlerts } = trackerRef.current!.update(
+              predictions,
+              vid.videoWidth,
+              vid.videoHeight,
+              zones,
+              selectedCamera
+            );
+
+            onBrowserTelemetry?.({
+              active: true,
+              tracks,
+              fps: currentFps || parseFloat((1000 / Math.max(16, t1 - t0)).toFixed(1)),
+              latencyMs: Math.round(t1 - t0),
+              resolution: `${vid.videoWidth}x${vid.videoHeight}`,
+              addedDetections: dets.length,
+              newAlerts,
+            });
+          }
+          if (!cancelled) {
+            rafRef.current = requestAnimationFrame(() => {
+              void detectFrame();
+            });
+          }
+        };
+
+        void detectFrame();
+      } catch (err: any) {
+        if (!cancelled) {
+          setBrowserModelStatus('error');
+          setBrowserError(err?.message || 'Failed to load Browser AI detection model');
+        }
+      }
+    };
+
+    void startLoop();
+    return () => {
+      cancelled = true;
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, [useBrowserAI, isPlaying, isPaused, zones, selectedCamera]);
+
   // Control handlers
   const handleStart = async () => {
+    setBrowserError(null);
+    if (useBrowserAI || connectionState !== 'connected') {
+      try {
+        setUseBrowserAI(true);
+        stopBrowserStream();
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
+        mediaStreamRef.current = stream;
+        setIsPlaying(true);
+        setIsPaused(false);
+        setTimeout(() => {
+          if (browserVideoRef.current) {
+            browserVideoRef.current.srcObject = stream;
+            void browserVideoRef.current.play();
+          }
+        }, 50);
+      } catch (err: any) {
+        setBrowserError(err?.message || 'Webcam access denied or unavailable. You can also upload an MP4/WebM video.');
+      }
+      return;
+    }
+
     try {
       await api.startMonitoring(selectedCamera, currentCam?.source || '0', currentCam?.source_type || 'webcam');
       setIsPlaying(true);
@@ -219,6 +397,12 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
   };
 
   const handleStop = async () => {
+    if (useBrowserAI) {
+      stopBrowserStream();
+      setIsPlaying(false);
+      setIsPaused(false);
+      return;
+    }
     try {
       await api.stopMonitoring();
       setIsPlaying(false);
@@ -229,6 +413,17 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
   };
 
   const handlePauseResume = async () => {
+    if (useBrowserAI) {
+      const vid = browserVideoRef.current;
+      if (isPaused) {
+        if (vid) void vid.play();
+        setIsPaused(false);
+      } else {
+        if (vid) vid.pause();
+        setIsPaused(true);
+      }
+      return;
+    }
     try {
       if (isPaused) {
         await api.resumeMonitoring();
@@ -245,6 +440,23 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
   const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setBrowserError(null);
+    if (useBrowserAI || connectionState !== 'connected') {
+      setUseBrowserAI(true);
+      stopBrowserStream();
+      const objUrl = URL.createObjectURL(file);
+      setBrowserVideoUrl(objUrl);
+      setIsPlaying(true);
+      setIsPaused(false);
+      setTimeout(() => {
+        if (browserVideoRef.current) {
+          browserVideoRef.current.srcObject = null;
+          browserVideoRef.current.src = objUrl;
+          void browserVideoRef.current.play();
+        }
+      }, 50);
+      return;
+    }
     try {
       const res = await api.uploadVideo(file);
       onSelectCamera(res.camera_id);
@@ -629,7 +841,11 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
             <span className="font-mono text-cyan-400 font-semibold">{fps.toFixed(1)} FPS</span>
             <span className="font-mono text-blue-400">{latencyMs}ms Latency</span>
             <span className="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 text-[11px]">
-              YOLOv8 Nano
+              {useBrowserAI
+                ? browserModelStatus === 'loading'
+                  ? 'Loading COCO-SSD...'
+                  : 'Browser AI (COCO-SSD)'
+                : 'YOLOv8 Nano'}
             </span>
             <span className="text-emerald-400 font-mono font-bold">
               {activeTracks.length} Active Tracks
@@ -665,7 +881,7 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
                   {c.source_type}
                 </div>
                 <img
-                  src={`/api/monitoring/stream/${c.id}?t=${Date.now()}`}
+                  src={getStreamUrl(c.id)}
                   alt={c.name}
                   className="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-opacity"
                 />
@@ -686,16 +902,33 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
             }`}
           >
             {isPlaying ? (
-              <img
-                ref={videoImgRef}
-                src={`/api/monitoring/stream/${selectedCamera}?t=${Date.now()}`}
-                alt="Live Video Stream"
-                className="w-full h-full object-contain select-none pointer-events-none"
-              />
+              useBrowserAI ? (
+                <video
+                  ref={browserVideoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  loop
+                  className="w-full h-full object-contain select-none pointer-events-none"
+                />
+              ) : (
+                <img
+                  ref={videoImgRef}
+                  src={getStreamUrl(selectedCamera)}
+                  alt="Live Video Stream"
+                  className="w-full h-full object-contain select-none pointer-events-none"
+                />
+              )
             ) : (
-              <div className="flex flex-col items-center justify-center text-slate-500 space-y-3">
+              <div className="flex flex-col items-center justify-center text-slate-500 space-y-3 px-6 text-center">
                 <Crosshair className="w-12 h-12 text-slate-700 animate-pulse" />
-                <p className="text-sm">Video Feed Offline. Click 'Start' to activate sensor.</p>
+                <p className="text-sm text-slate-300">
+                  {browserError
+                    ? browserError
+                    : useBrowserAI
+                    ? "Browser AI Ready. Click 'Start' for live webcam detection or 'Upload Video' to detect objects in an MP4/WebM file."
+                    : "Video Feed Offline. Click 'Start' to activate sensor."}
+                </p>
               </div>
             )}
 
