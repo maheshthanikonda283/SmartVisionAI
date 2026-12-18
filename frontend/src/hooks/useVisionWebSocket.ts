@@ -85,8 +85,16 @@ export function useVisionWebSocket() {
       isStale: prev.connectionState !== 'connected',
     }));
 
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}/ws/live`;
+    const apiEnv = (import.meta as any).env?.VITE_API_URL as string | undefined;
+    let wsUrl: string;
+    if (apiEnv) {
+      const parsed = new URL(apiEnv);
+      const wsProto = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
+      wsUrl = `${wsProto}//${parsed.host}/ws/live`;
+    } else {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      wsUrl = `${protocol}//${window.location.host}/ws/live`;
+    }
 
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;

@@ -1,13 +1,23 @@
 import { Camera, AlertEvent, DashboardMetrics, AnalyticsSummary, SystemSettings, Zone } from '../types';
 
-const API_BASE = '/api';
+const API_BASE = (import.meta as any).env?.VITE_API_URL
+  ? `${(import.meta as any).env.VITE_API_URL.replace(/\/$/, '')}/api`
+  : '/api';
+
+async function safeJson<T>(res: Response, errMsg: string): Promise<T> {
+  if (!res.ok) throw new Error(errMsg);
+  const ct = res.headers.get('content-type') || '';
+  if (!ct.includes('application/json')) {
+    throw new Error('Backend API unavailable in static preview');
+  }
+  return res.json();
+}
 
 export const api = {
   // Cameras
   async getCameras(): Promise<Camera[]> {
     const res = await fetch(`${API_BASE}/cameras`);
-    if (!res.ok) throw new Error('Failed to fetch cameras');
-    return res.json();
+    return safeJson<Camera[]>(res, 'Failed to fetch cameras');
   },
 
   async createCamera(data: Partial<Camera>): Promise<Camera> {
@@ -154,21 +164,18 @@ export const api = {
   // Dashboard & Analytics
   async getDashboardMetrics(): Promise<DashboardMetrics> {
     const res = await fetch(`${API_BASE}/dashboard/metrics`);
-    if (!res.ok) throw new Error('Failed to fetch dashboard metrics');
-    return res.json();
+    return safeJson<DashboardMetrics>(res, 'Failed to fetch dashboard metrics');
   },
 
   async getAnalytics(): Promise<AnalyticsSummary> {
     const res = await fetch(`${API_BASE}/analytics`);
-    if (!res.ok) throw new Error('Failed to fetch analytics');
-    return res.json();
+    return safeJson<AnalyticsSummary>(res, 'Failed to fetch analytics');
   },
 
   // Settings
   async getSettings(): Promise<SystemSettings> {
     const res = await fetch(`${API_BASE}/settings`);
-    if (!res.ok) throw new Error('Failed to fetch settings');
-    return res.json();
+    return safeJson<SystemSettings>(res, 'Failed to fetch settings');
   },
 
   async updateSettings(settings: SystemSettings): Promise<SystemSettings> {
