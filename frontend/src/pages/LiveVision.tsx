@@ -850,6 +850,9 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
             <span className="text-emerald-400 font-mono font-bold">
               {activeTracks.length} Active Tracks
             </span>
+            <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono font-bold text-[11px]">
+              {activeTracks.filter((t) => ['car', 'motorcycle', 'bus', 'truck', 'bicycle'].includes(t.class_name.toLowerCase())).length} Vehicles
+            </span>
           </div>
         </div>
 
@@ -1199,8 +1202,10 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
                   <option value="all">All Classes</option>
                   <option value="person">Person</option>
                   <option value="car">Car</option>
-                  <option value="bicycle">Bicycle</option>
+                  <option value="motorcycle">Motorcycle</option>
+                  <option value="bus">Bus</option>
                   <option value="truck">Truck</option>
+                  <option value="bicycle">Bicycle</option>
                 </select>
               </div>
             </div>

@@ -59,6 +59,16 @@ class VisionEngine:
             {"id": 104, "class": "bicycle", "x": 0.3, "y": 0.6, "vx": -0.003, "vy": -0.001, "w": 0.07, "h": 0.09, "conf": 0.82}
         ]
 
+        # KPHB Colony Road No. 3 live vehicle traffic state
+        self._kphb_vehicles = [
+            {"id": 201, "class": "car", "x": 0.10, "y": 0.50, "vx": 0.0055, "vy": 0.0, "w": 0.13, "h": 0.10, "conf": 0.95},
+            {"id": 202, "class": "motorcycle", "x": 0.35, "y": 0.55, "vx": 0.0075, "vy": 0.0005, "w": 0.06, "h": 0.08, "conf": 0.91},
+            {"id": 203, "class": "bus", "x": 0.72, "y": 0.62, "vx": -0.0040, "vy": 0.0, "w": 0.21, "h": 0.15, "conf": 0.96},
+            {"id": 204, "class": "car", "x": 0.55, "y": 0.68, "vx": -0.0060, "vy": 0.0, "w": 0.13, "h": 0.10, "conf": 0.93},
+            {"id": 205, "class": "truck", "x": 0.20, "y": 0.58, "vx": 0.0035, "vy": 0.0, "w": 0.18, "h": 0.14, "conf": 0.89},
+            {"id": 206, "class": "motorcycle", "x": 0.82, "y": 0.72, "vx": -0.0080, "vy": -0.0004, "w": 0.06, "h": 0.08, "conf": 0.88}
+        ]
+
         # Engine Config defaults
         self.confidence_threshold = 0.45
         self.fps_limit = 30
@@ -376,36 +386,56 @@ class VisionEngine:
         Clearly labeled with DEMO MODE watermark.
         """
         w, h = 1280, 720
+        is_kphb = self.camera_id == "camera_kphb_03"
         # Dark slate facility background
         frame = np.zeros((h, w, 3), dtype=np.uint8)
-        frame[:] = (18, 22, 28) # Near-black slate
+        frame[:] = (22, 26, 32) if is_kphb else (18, 22, 28)
 
-        # Draw grid lines & surveillance perspective
-        cv2.line(frame, (0, int(h * 0.45)), (w, int(h * 0.45)), (30, 41, 59), 2)
-        cv2.line(frame, (int(w * 0.5), int(h * 0.45)), (0, h), (30, 41, 59), 1)
-        cv2.line(frame, (int(w * 0.5), int(h * 0.45)), (w, h), (30, 41, 59), 1)
-        cv2.line(frame, (int(w * 0.5), int(h * 0.45)), (int(w * 0.3), h), (26, 35, 50), 1)
-        cv2.line(frame, (int(w * 0.5), int(h * 0.45)), (int(w * 0.7), h), (26, 35, 50), 1)
+        if is_kphb:
+            # Road surface and lane markings for KPHB Colony Road No. 3, Hyderabad
+            cv2.rectangle(frame, (0, int(h * 0.45)), (w, int(h * 0.92)), (30, 34, 42), -1)
+            cv2.line(frame, (0, int(h * 0.45)), (w, int(h * 0.45)), (71, 85, 105), 2)
+            for dx in range(0, w, 90):
+                cv2.line(frame, (dx, int(h * 0.62)), (dx + 45, int(h * 0.62)), (234, 179, 8), 3)
+            cv2.line(frame, (0, int(h * 0.80)), (w, int(h * 0.80)), (239, 68, 68), 2)
+            cv2.putText(frame, "KPHB COLONY ROAD NO. 3 - VEHICLE TRAFFIC LANES (HYDERABAD)", (24, int(h * 0.43)), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (148, 163, 184), 1)
+            cv2.putText(frame, "NO-PARKING SHOULDER (RESTRICTED)", (24, int(h * 0.84)), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (239, 68, 68), 1)
+        else:
+            # Draw grid lines & surveillance perspective
+            cv2.line(frame, (0, int(h * 0.45)), (w, int(h * 0.45)), (30, 41, 59), 2)
+            cv2.line(frame, (int(w * 0.5), int(h * 0.45)), (0, h), (30, 41, 59), 1)
+            cv2.line(frame, (int(w * 0.5), int(h * 0.45)), (w, h), (30, 41, 59), 1)
+            cv2.line(frame, (int(w * 0.5), int(h * 0.45)), (int(w * 0.3), h), (26, 35, 50), 1)
+            cv2.line(frame, (int(w * 0.5), int(h * 0.45)), (int(w * 0.7), h), (26, 35, 50), 1)
 
-        # Parking bays / corridor zones
-        cv2.rectangle(frame, (int(w * 0.1), int(h * 0.55)), (int(w * 0.4), int(h * 0.85)), (25, 33, 46), -1)
-        cv2.putText(frame, "ZONE A - LOADING BAY", (int(w * 0.12), int(h * 0.59)), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (71, 85, 105), 1)
+            # Parking bays / corridor zones
+            cv2.rectangle(frame, (int(w * 0.1), int(h * 0.55)), (int(w * 0.4), int(h * 0.85)), (25, 33, 46), -1)
+            cv2.putText(frame, "ZONE A - LOADING BAY", (int(w * 0.12), int(h * 0.59)), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (71, 85, 105), 1)
 
-        cv2.rectangle(frame, (int(w * 0.6), int(h * 0.5)), (int(w * 0.9), int(h * 0.85)), (36, 25, 25), -1)
-        cv2.putText(frame, "RESTRICTED SECURITY SECTOR", (int(w * 0.62), int(h * 0.54)), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (185, 28, 28), 1)
+            cv2.rectangle(frame, (int(w * 0.6), int(h * 0.5)), (int(w * 0.9), int(h * 0.85)), (36, 25, 25), -1)
+            cv2.putText(frame, "RESTRICTED SECURITY SECTOR", (int(w * 0.62), int(h * 0.54)), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (185, 28, 28), 1)
 
         detections = []
+        active_pool = self._kphb_vehicles if is_kphb else self._demo_objects
 
         # Animate demo objects
-        for obj in self._demo_objects:
+        for obj in active_pool:
             obj["x"] += obj["vx"]
             obj["y"] += obj["vy"]
 
-            # Bounce off edges
-            if obj["x"] < 0.1 or obj["x"] > 0.85:
-                obj["vx"] *= -1
-            if obj["y"] < 0.46 or obj["y"] > 0.82:
-                obj["vy"] *= -1
+            if is_kphb:
+                if obj["x"] > 1.02:
+                    obj["x"] = -0.18
+                elif obj["x"] < -0.22:
+                    obj["x"] = 1.01
+                if obj["y"] < 0.47 or obj["y"] > 0.76:
+                    obj["vy"] *= -1
+            else:
+                # Bounce off edges
+                if obj["x"] < 0.1 or obj["x"] > 0.85:
+                    obj["vx"] *= -1
+                if obj["y"] < 0.46 or obj["y"] > 0.82:
+                    obj["vy"] *= -1
 
             ox = int(obj["x"] * w)
             oy = int(obj["y"] * h)
