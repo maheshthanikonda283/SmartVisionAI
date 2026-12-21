@@ -10,6 +10,7 @@ import { AiInsights } from './pages/AiInsights';
 import { Settings } from './pages/Settings';
 import { NotificationToast } from './components/shared/NotificationToast';
 import { useVisionWebSocket } from './hooks/useVisionWebSocket';
+import { useLiveLocation } from './hooks/useLiveLocation';
 import { Camera, DashboardMetrics, TrackedObject, AlertEvent, Zone, AnalyticsSummary } from './types';
 import { api } from './services/api';
 
@@ -93,6 +94,8 @@ export function App() {
     totalSessionDetections,
     reconnect,
   } = useVisionWebSocket();
+
+  const { location: liveLocation, startTracking: startLiveLocation, stopTracking: stopLiveLocation } = useLiveLocation();
 
   const [browserTracks, setBrowserTracks] = useState<TrackedObject[]>([]);
   const [browserFps, setBrowserFps] = useState<number>(0);
@@ -307,6 +310,9 @@ export function App() {
           alerts={effectiveAlerts}
           onOpenAlerts={() => setActiveTab('events')}
           onReconnect={reconnect}
+          liveLocation={liveLocation}
+          onStartLocation={startLiveLocation}
+          onStopLocation={stopLiveLocation}
         />
 
         {/* Page Content Body */}
@@ -337,6 +343,7 @@ export function App() {
               alerts={effectiveAlerts}
               onAcknowledgeAlert={handleAcknowledgeAlert}
               onBrowserTelemetry={handleBrowserTelemetry}
+              liveLocation={liveLocation}
             />
           )}
 

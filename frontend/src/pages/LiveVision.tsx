@@ -25,6 +25,7 @@ import {
 import { Camera, TrackedObject, Detection, Zone, AlertEvent, ConnectionState } from '../types';
 import { api, getStreamUrl } from '../services/api';
 import type { BrowserSpatialTracker } from '../utils/browserVision';
+import { LiveLocationState, formatCoords } from '../hooks/useLiveLocation';
 
 interface BrowserTelemetry {
   active: boolean;
@@ -51,6 +52,7 @@ interface LiveVisionProps {
   alerts: AlertEvent[];
   onAcknowledgeAlert?: (id: string) => void;
   onBrowserTelemetry?: (data: BrowserTelemetry) => void;
+  liveLocation?: LiveLocationState;
 }
 
 export const LiveVision: React.FC<LiveVisionProps> = ({
@@ -67,6 +69,7 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
   alerts,
   onAcknowledgeAlert,
   onBrowserTelemetry,
+  liveLocation,
 }) => {
   const [useBrowserAI, setUseBrowserAI] = useState<boolean>(connectionState !== 'connected');
   const [browserModelStatus, setBrowserModelStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -153,11 +156,15 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
       ctx.fillText('SMART VISION AI — FORENSIC TELEMETRY CAPTURE', 16, 24);
 
       const timestampStr = new Date().toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
+      const gpsTag =
+        liveLocation?.status === 'active'
+          ? ` | GPS: ${formatCoords(liveLocation.latitude, liveLocation.longitude)}`
+          : '';
       ctx.font = '12px monospace';
       ctx.fillStyle = '#94a3b8';
       ctx.fillText(
-        `CAM: ${currentCam?.name} [${currentCam?.id}] | ${timestampStr} | ${activeTracks.length} TRACKS`,
-        compCanvas.width - 500,
+        `CAM: ${currentCam?.name} [${currentCam?.id}] | ${timestampStr} | ${activeTracks.length} TRACKS${gpsTag}`,
+        Math.max(420, compCanvas.width - 660),
         24
       );
 
