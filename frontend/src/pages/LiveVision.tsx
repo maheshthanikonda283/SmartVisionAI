@@ -21,8 +21,6 @@ import {
   LayoutGrid,
   Camera as CameraIcon,
   Keyboard,
-  HelpCircle,
-  Download,
 } from 'lucide-react';
 import { Camera, TrackedObject, Detection, Zone, AlertEvent, ConnectionState } from '../types';
 import { api, getStreamUrl } from '../services/api';
@@ -184,7 +182,13 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
     }
   };
 
-  // Keyboard VMS Hotkeys Listener
+  // Keyboard VMS Hotkeys Listener (uses refs to avoid stale closures or init-order issues)
+  const hotkeyHandlersRef = useRef({
+    togglePause: () => {},
+    toggleFullscreen: () => {},
+    captureSnapshot: () => {},
+  });
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
@@ -195,7 +199,7 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
       switch (e.key.toLowerCase()) {
         case ' ':
           e.preventDefault();
-          handlePauseResume();
+          hotkeyHandlersRef.current.togglePause();
           break;
         case 'b':
           setShowBoxes((prev) => !prev);
@@ -216,10 +220,10 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
           setIsMuted((prev) => !prev);
           break;
         case 'f':
-          handleFullscreen();
+          hotkeyHandlersRef.current.toggleFullscreen();
           break;
         case 's':
-          handleCaptureSnapshot();
+          hotkeyHandlersRef.current.captureSnapshot();
           break;
         case '?':
           setShowHotkeyGuide((prev) => !prev);
@@ -231,7 +235,7 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isPlaying, isPaused, selectedCamera, currentCam, activeTracks]);
+  }, []);
 
   const stopBrowserStream = () => {
     if (rafRef.current) {
@@ -276,6 +280,11 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
       }
     };
   }, []);
+
+  const onBrowserTelemetryRef = useRef(onBrowserTelemetry);
+  useEffect(() => {
+    onBrowserTelemetryRef.current = onBrowserTelemetry;
+  }, [onBrowserTelemetry]);
 
   // Browser AI Object Detection Loop (TensorFlow.js COCO-SSD)
   useEffect(() => {
@@ -325,7 +334,7 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
               selectedCamera
             );
 
-            onBrowserTelemetry?.({
+            onBrowserTelemetryRef.current?.({
               active: true,
               tracks,
               fps: currentFps || parseFloat((1000 / Math.max(16, t1 - t0)).toFixed(1)),
@@ -476,6 +485,16 @@ export const LiveVision: React.FC<LiveVisionProps> = ({
       document.exitFullscreen();
     }
   };
+
+  useEffect(() => {
+    hotkeyHandlersRef.current = {
+      togglePause: () => {
+        void handlePauseResume();
+      },
+      toggleFullscreen: handleFullscreen,
+      captureSnapshot: handleCaptureSnapshot,
+    };
+  });
 
   const handleTriggerTestBreach = async () => {
     try {

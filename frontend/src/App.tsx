@@ -10,7 +10,7 @@ import { AiInsights } from './pages/AiInsights';
 import { Settings } from './pages/Settings';
 import { NotificationToast } from './components/shared/NotificationToast';
 import { useVisionWebSocket } from './hooks/useVisionWebSocket';
-import { Camera, DashboardMetrics, TrackedObject, AlertEvent, Zone } from './types';
+import { Camera, DashboardMetrics, TrackedObject, AlertEvent, Zone, AnalyticsSummary } from './types';
 import { api } from './services/api';
 
 const DEFAULT_FALLBACK_CAMERAS: Camera[] = [
@@ -101,6 +101,59 @@ export function App() {
   const [browserDetectionsCount, setBrowserDetectionsCount] = useState<number>(0);
   const [browserAlerts, setBrowserAlerts] = useState<AlertEvent[]>([]);
   const [browserActive, setBrowserActive] = useState<boolean>(false);
+  const [browserAnalytics, setBrowserAnalytics] = useState<AnalyticsSummary | null>(null);
+
+  const handleBrowserTelemetry = useCallback((data: {
+    active: boolean;
+    tracks: TrackedObject[];
+    fps: number;
+    latencyMs: number;
+    resolution: string;
+    addedDetections: number;
+    newAlerts: AlertEvent[];
+  }) => {
+    setBrowserActive(data.active);
+    setBrowserTracks(data.tracks);
+    setBrowserFps(data.fps);
+    setBrowserLatency(data.latencyMs);
+    setBrowserResolution(data.resolution);
+    if (data.addedDetections > 0) {
+      setBrowserDetectionsCount((prev) => prev + data.addedDetections);
+    }
+    if (data.newAlerts.length > 0) {
+      setBrowserAlerts((prev) => [...data.newAlerts, ...prev].slice(0, 100));
+    }
+    if (data.active) {
+      const nowLabel = new Date().toLocaleTimeString([], { hour12: false, minute: '2-digit', second: '2-digit' });
+      const classCounts: Record<string, number> = {};
+      data.tracks.forEach((t) => {
+        const key = t.class_name.charAt(0).toUpperCase() + t.class_name.slice(1);
+        classCounts[key] = (classCounts[key] || 0) + 1;
+      });
+      setBrowserAnalytics((prev) => {
+        const timeline = [
+          ...(prev?.timeline || []),
+          { timestamp: nowLabel, detections: data.tracks.length, fps: data.fps, latency: data.latencyMs },
+        ].slice(-20);
+        const category_distribution = Object.entries(classCounts).map(([name, count]) => ({ name, count }));
+        const totalDet = (prev?.total_detections || 0) + data.addedDetections;
+        const totalEv = (prev?.total_events || 0) + data.newAlerts.length;
+        return {
+          timeline,
+          category_distribution: category_distribution.length > 0 ? category_distribution : (prev?.category_distribution || []),
+          events_severity: prev?.events_severity || [
+            { name: 'Critical', value: data.newAlerts.length, color: '#ef4444' },
+            { name: 'Warning', value: 0, color: '#f59e0b' },
+            { name: 'Info', value: data.tracks.length, color: '#3b82f6' },
+          ],
+          hourly_activity: prev?.hourly_activity || [{ hour: `${new Date().getHours()}:00`, count: data.tracks.length }],
+          camera_comparison: [{ camera_id: 'camera_01', name: 'Browser Edge AI', status: 'online', fps: data.fps }],
+          total_detections: totalDet,
+          total_events: totalEv,
+        };
+      });
+    }
+  }, []);
 
   // Load cameras list
   const loadCameras = useCallback(async () => {
@@ -199,10 +252,21 @@ export function App() {
   const effectiveResolution = connectionState === 'connected' ? resolution : browserResolution;
   const effectiveZones = zones.length > 0 ? zones : DEFAULT_FALLBACK_ZONES;
   const effectiveAlerts = connectionState === 'connected' ? alerts : browserAlerts;
+  const effectiveAnalytics = connectionState === 'connected' ? analytics : (browserAnalytics || analytics);
   const effectiveTotalDetections =
     connectionState === 'connected'
       ? totalSessionDetections || metrics.total_detections
       : browserDetectionsCount || metrics.total_detections;
+  const effectiveMetrics: DashboardMetrics = {
+    ...metrics,
+    total_detections: effectiveTotalDetections,
+    active_objects: effectiveTracks.length,
+    total_events: effectiveAlerts.length || metrics.total_events,
+    processing_fps: effectiveFps || metrics.processing_fps,
+    latency_ms: effectiveLatency || metrics.latency_ms,
+    system_status: browserActive || connectionState === 'connected' ? 'running' : metrics.system_status,
+    is_demo: isDemo,
+  };
 
   return (
     <div className="min-h-screen bg-[#0b0f19] text-slate-100 flex">
@@ -249,17 +313,8 @@ export function App() {
         <main className="flex-1 p-6 max-w-7xl w-full mx-auto">
           {activeTab === 'overview' && (
             <Overview
-              metrics={{
-                ...metrics,
-                total_detections: effectiveTotalDetections,
-                active_objects: effectiveTracks.length,
-                total_events: effectiveAlerts.length || metrics.total_events,
-                processing_fps: effectiveFps || metrics.processing_fps,
-                latency_ms: effectiveLatency || metrics.latency_ms,
-                system_status: browserActive || connectionState === 'connected' ? 'running' : metrics.system_status,
-                is_demo: isDemo,
-              }}
-              analytics={analytics}
+              metrics={effectiveMetrics}
+              analytics={effectiveAnalytics}
               alerts={effectiveAlerts}
               onNavigateToLive={() => setActiveTab('live')}
               onNavigateToEvents={() => setActiveTab('events')}
@@ -281,19 +336,7 @@ export function App() {
               zones={effectiveZones}
               alerts={effectiveAlerts}
               onAcknowledgeAlert={handleAcknowledgeAlert}
-              onBrowserTelemetry={(data) => {
-                setBrowserActive(data.active);
-                setBrowserTracks(data.tracks);
-                setBrowserFps(data.fps);
-                setBrowserLatency(data.latencyMs);
-                setBrowserResolution(data.resolution);
-                if (data.addedDetections > 0) {
-                  setBrowserDetectionsCount((prev) => prev + data.addedDetections);
-                }
-                if (data.newAlerts.length > 0) {
-                  setBrowserAlerts((prev) => [...data.newAlerts, ...prev].slice(0, 100));
-                }
-              }}
+              onBrowserTelemetry={handleBrowserTelemetry}
             />
           )}
 
@@ -307,22 +350,20 @@ export function App() {
             />
           )}
 
-          {activeTab === 'events' && <DetectionEvents />}
+          {activeTab === 'events' && (
+            <DetectionEvents
+              fallbackEvents={effectiveAlerts}
+              fallbackMetrics={effectiveMetrics}
+            />
+          )}
 
-          {activeTab === 'analytics' && <Analytics analytics={analytics} />}
+          {activeTab === 'analytics' && <Analytics analytics={effectiveAnalytics} />}
 
           {activeTab === 'insights' && (
             <AiInsights
-              metrics={{
-                ...metrics,
-                total_detections: totalSessionDetections || metrics.total_detections,
-                active_objects: activeTracks.length,
-                processing_fps: fps || metrics.processing_fps,
-                latency_ms: latencyMs || metrics.latency_ms,
-                is_demo: isDemo,
-              }}
-              analytics={analytics}
-              alerts={alerts}
+              metrics={effectiveMetrics}
+              analytics={effectiveAnalytics}
+              alerts={effectiveAlerts}
             />
           )}
 

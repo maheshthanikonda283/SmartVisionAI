@@ -7,7 +7,6 @@ import {
   Zap,
   CheckCircle2,
   TrendingUp,
-  Clock,
   ArrowUpRight,
 } from 'lucide-react';
 import {
@@ -32,12 +31,6 @@ interface OverviewProps {
   onNavigateToLive: () => void;
   onNavigateToEvents: () => void;
 }
-
-const SEVERITY_COLORS: { [key: string]: string } = {
-  critical: '#ef4444',
-  warning: '#f59e0b',
-  info: '#3b82f6',
-};
 
 export const Overview: React.FC<OverviewProps> = ({
   metrics,

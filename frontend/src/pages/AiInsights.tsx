@@ -8,8 +8,6 @@ import {
   Lightbulb,
   Camera,
   Send,
-  ShieldCheck,
-  Zap,
   Eye,
 } from 'lucide-react';
 import { DashboardMetrics, AnalyticsSummary, AlertEvent } from '../types';
@@ -22,7 +20,7 @@ interface AiInsightsProps {
 
 export const AiInsights: React.FC<AiInsightsProps> = ({
   metrics,
-  analytics,
+  analytics: _analytics,
   alerts,
 }) => {
   const [query, setQuery] = useState('');

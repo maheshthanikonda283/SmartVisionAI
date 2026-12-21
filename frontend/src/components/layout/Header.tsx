@@ -3,7 +3,6 @@ import {
   Bell,
   Clock,
   Sparkles,
-  Wifi,
   WifiOff,
   Radio,
   AlertTriangle,

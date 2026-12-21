@@ -1,13 +1,5 @@
 import React, { useState } from 'react';
-import {
-  BarChart3,
-  Calendar,
-  Layers,
-  Clock,
-  Activity,
-  Flame,
-  CheckCircle2,
-} from 'lucide-react';
+import { BarChart3, Flame } from 'lucide-react';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -20,7 +12,6 @@ import {
   PieChart,
   Pie,
   Cell,
-  Legend,
 } from 'recharts';
 import { AnalyticsSummary } from '../types';
 
@@ -35,7 +26,6 @@ export const Analytics: React.FC<AnalyticsProps> = ({ analytics }) => {
   const categoryData = analytics?.category_distribution || [];
   const severityData = analytics?.events_severity || [];
   const hourlyData = analytics?.hourly_activity || [];
-  const cameraStats = analytics?.camera_comparison || [];
 
   return (
     <div className="space-y-6">

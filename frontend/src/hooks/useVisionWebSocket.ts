@@ -75,6 +75,8 @@ export function useVisionWebSocket() {
     }
   }, []);
 
+  const connectRef = useRef<() => void>(() => {});
+
   const connect = useCallback(() => {
     if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
       return;
@@ -180,7 +182,7 @@ export function useVisionWebSocket() {
       const delay = Math.min(10000, 1000 * Math.pow(1.5, reconnectAttempts.current));
       reconnectAttempts.current += 1;
       reconnectTimeoutRef.current = setTimeout(() => {
-        connect();
+        connectRef.current();
       }, delay);
     };
 
@@ -189,6 +191,10 @@ export function useVisionWebSocket() {
       ws.close();
     };
   }, [playAlertSound]);
+
+  useEffect(() => {
+    connectRef.current = connect;
+  }, [connect]);
 
   useEffect(() => {
     connect();

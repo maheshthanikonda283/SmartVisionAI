@@ -1,5 +1,5 @@
-import React from 'react';
-import { ShieldCheck, Printer, X, AlertTriangle, Clock, Camera, FileText } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { ShieldCheck, Printer, X, AlertTriangle, Camera, FileText } from 'lucide-react';
 import { AlertEvent, DashboardMetrics } from '../../types';
 
 interface SecurityReportModalProps {
@@ -15,9 +15,18 @@ export const SecurityReportModal: React.FC<SecurityReportModalProps> = ({
   metrics,
   events,
 }) => {
+  const reportMeta = useMemo(() => {
+    const now = new Date();
+    const hashSeed = (events.length * 7919 + metrics.total_detections * 104729) % 900000 + 100000;
+    return {
+      date: now.toLocaleDateString(),
+      time: now.toLocaleTimeString(),
+      logId: `SHA256-SV-${hashSeed}`,
+    };
+  }, [events.length, metrics.total_detections]);
+
   if (!isOpen) return null;
 
-  const now = new Date();
   const criticalCount = events.filter((e) => e.severity === 'critical').length;
   const warningCount = events.filter((e) => e.severity === 'warning').length;
 
@@ -58,8 +67,8 @@ export const SecurityReportModal: React.FC<SecurityReportModalProps> = ({
               <p className="text-xs text-slate-400">Automated Computer Vision Surveillance Analysis</p>
             </div>
             <div className="text-right text-xs font-mono text-slate-400 space-y-0.5">
-              <div>Report Date: {now.toLocaleDateString()}</div>
-              <div>Generated At: {now.toLocaleTimeString()} UTC</div>
+              <div>Report Date: {reportMeta.date}</div>
+              <div>Generated At: {reportMeta.time} UTC</div>
               <div className="text-blue-400">JURISDICTION: HYDERABAD, TELANGANA</div>
               <div className="text-emerald-400 font-bold">GOV ACCESS: AUTHORIZED (TG-ICCC)</div>
             </div>
@@ -174,7 +183,7 @@ export const SecurityReportModal: React.FC<SecurityReportModalProps> = ({
           {/* Footer Sign-off */}
           <div className="pt-6 border-t border-slate-800 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500">
             <span>Verified by Smart Vision AI Engine v1.0.0</span>
-            <span>Cryptographic Log ID: SHA256-SV-{Math.floor(Math.random() * 900000 + 100000)}</span>
+            <span>Cryptographic Log ID: {reportMeta.logId}</span>
           </div>
         </div>
       </div>

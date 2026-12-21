@@ -7,7 +7,6 @@ import {
   Lock,
   Save,
   CheckCircle2,
-  Trash2,
   Globe,
   Send,
   ShieldCheck,

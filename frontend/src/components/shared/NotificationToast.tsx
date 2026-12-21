@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldAlert, AlertTriangle, X, Eye, ExternalLink } from 'lucide-react';
+import { ShieldAlert, AlertTriangle, X, Eye } from 'lucide-react';
 import { AlertEvent } from '../../types';
 
 interface NotificationToastProps {

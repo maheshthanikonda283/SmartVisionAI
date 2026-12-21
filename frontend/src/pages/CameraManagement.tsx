@@ -4,7 +4,6 @@ import {
   Plus,
   Play,
   Trash2,
-  Edit2,
   RefreshCw,
   CheckCircle2,
   XCircle,
@@ -75,7 +74,7 @@ export const CameraManagement: React.FC<CameraManagementProps> = ({
     try {
       const res = await api.testCamera(id);
       setTestResult((prev) => ({ ...prev, [id]: res }));
-    } catch (err: any) {
+    } catch {
       setTestResult((prev) => ({ ...prev, [id]: { accessible: false, message: 'Connection failed' } }));
     } finally {
       setTestingId(null);
